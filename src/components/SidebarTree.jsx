@@ -1,6 +1,6 @@
 'use client';
 
-import { Folder, FileText, ChevronRight } from 'lucide-react';
+import { Folder, FileText, ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProfileImage from './ProfileImage';
@@ -22,7 +22,7 @@ const SidebarItem = ({ item, name, depth = 0, onSelect, onClose }) => {
   return (
     <div className="select-none" style={{ paddingLeft: `${depth * 12}px` }}>
       <button
-        className="flex items-start py-1.5 w-full text-left cursor-pointer hover:bg-dracula-selection text-dracula-fg transition-colors outline-none focus:bg-dracula-selection"
+        className="flex items-start py-2 lg:py-1.5 px-1.5 rounded w-full text-left cursor-pointer hover:bg-dracula-selection text-dracula-fg transition-colors outline-none focus:bg-dracula-selection"
         onClick={handleSelect}
       >
         {isDirectory ? (
@@ -31,16 +31,16 @@ const SidebarItem = ({ item, name, depth = 0, onSelect, onClose }) => {
               initial={false}
               animate={{ rotate: isOpen ? 0 : -90 }}
               transition={{ duration: 0.2 }}
-              className="flex items-center mt-0.5"
+              className="flex items-center mt-0.5 shrink-0"
             >
-              <ChevronRight size={18} className="flex-shrink-0 mr-1 text-dracula-purple" />
+              <ChevronRight size={18} className="mr-1 text-dracula-purple" />
             </motion.div>
             <Folder size={18} className="flex-shrink-0 mr-2 text-dracula-purple mt-0.5" fill="currentColor" />
           </>
         ) : (
           <FileText size={18} className="flex-shrink-0 ml-4 mr-2 text-dracula-pink mt-0.5" />
         )}
-        <span className={`${isDirectory ? 'font-bold' : ''} leading-tight pt-0.5`}>{displayName}</span>
+        <span className={`${isDirectory ? 'font-bold' : ''} leading-tight pt-0.5 min-w-0 break-words`}>{displayName}</span>
       </button>
       <AnimatePresence>
         {isDirectory && isOpen && (
@@ -72,14 +72,11 @@ export default function SidebarTree({ data, onSelect, onClose }) {
   const MAX_WIDTH = 520;
   const DEFAULT_WIDTH = 340;
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WIDTH);
-  const [isMounted, setIsMounted] = useState(false);
   const isResizingRef = useRef(false);
   const startXRef = useRef(0);
   const startWidthRef = useRef(DEFAULT_WIDTH);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsMounted(true);
     const handleMouseMove = (event) => {
       if (!isResizingRef.current) return;
       const delta = event.clientX - startXRef.current;
@@ -112,16 +109,25 @@ export default function SidebarTree({ data, onSelect, onClose }) {
 
   return (
     <nav
-      className="border-r border-dracula-selection flex flex-col font-mono text-sm bg-dracula-bg overflow-hidden h-full transition-colors duration-300 relative w-[280px] lg:w-auto max-w-[85vw] lg:max-w-none"
-      style={{ width: isMounted && window.innerWidth >= 1024 ? `${sidebarWidth}px` : undefined }}
+      className="border-r border-dracula-selection flex flex-col font-mono text-sm bg-dracula-bg overflow-hidden h-full transition-colors duration-300 relative w-[280px] max-w-[85vw] lg:w-[var(--sidebar-width)] lg:max-w-none"
+      style={{ '--sidebar-width': `${sidebarWidth}px` }}
     >
-      <div className="p-6 sm:p-8 border-b border-dracula-selection flex flex-col items-center">
+      <div className="p-4 sm:p-6 lg:p-8 border-b border-dracula-selection flex flex-col items-center relative">
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="lg:hidden absolute top-3 right-3 p-2 rounded text-dracula-comment hover:text-dracula-fg transition-colors"
+            aria-label="Close Sidebar"
+          >
+            <X size={18} />
+          </button>
+        )}
         <ProfileImage 
           src="/profile_photo.png" 
           alt="Gustavo Saturnino" 
           size={80} 
         />
-        <h2 className="mt-4 text-base sm:text-lg font-bold text-dracula-pink text-center">Gustavo Saturnino</h2>
+        <h2 className="mt-3 sm:mt-4 text-base sm:text-lg font-bold text-dracula-pink text-center">Gustavo Saturnino</h2>
         <p className="text-xs sm:text-sm text-dracula-comment text-center mt-1 sm:mt-2">
           Curious Talker
         </p>

@@ -124,7 +124,7 @@ export default function PortfolioClient({ portfolioData }) {
       lang={lang}
       setLang={setLang}
     >
-      <div className="flex flex-col h-full">
+      <div className="flex flex-col min-h-full">
         <div className="flex-1">
           {/* Render Selected Item */}
           <AnimatePresence mode="wait">
@@ -134,22 +134,22 @@ export default function PortfolioClient({ portfolioData }) {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="mb-6 sm:mb-8 p-4 sm:p-6 bg-dracula-selection/30 rounded-lg border border-dracula-selection"
+                className="mb-4 sm:mb-8 p-3.5 sm:p-6 bg-dracula-selection/30 rounded-lg border border-dracula-selection"
               >
-                <h1 className="text-2xl sm:text-3xl text-dracula-pink font-bold mb-3 sm:mb-4">{displayedItem.title}</h1>
-                <p className="text-base sm:text-lg leading-relaxed mb-4 sm:mb-6 whitespace-pre-wrap">{displayedItem.content}</p>
-                <div className="bg-dracula-selection p-4 rounded-lg mb-4 border-l-4 border-dracula-yellow shadow-inner">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl text-dracula-pink font-bold mb-2.5 sm:mb-4 break-words">{displayedItem.title}</h1>
+                <p className="text-sm sm:text-base lg:text-lg leading-relaxed mb-4 sm:mb-6 whitespace-pre-wrap break-words">{displayedItem.content}</p>
+                <div className="bg-dracula-selection p-3 sm:p-4 rounded-lg mb-4 border-l-4 border-dracula-yellow shadow-inner">
                   <h2 className="text-dracula-yellow font-bold uppercase text-xs mb-2">
                     {lang === 'pt' ? 'Notas Técnicas' : 'Technical Notes'}
                   </h2>
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:text-sm">
                     {displayedItem.learnings.map(l => (
-                      <li key={l} className="flex items-center"><span className="text-dracula-green mr-2">➜</span> {l}</li>
+                      <li key={l} className="flex items-start"><span className="text-dracula-green mr-2 shrink-0 mt-0.5">➜</span> <span className="break-words">{l}</span></li>
                     ))}
                   </ul>
                 </div>
-                <div className="flex flex-wrap gap-2 items-center justify-between">
-                  <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
                     {displayedItem.tech.map(t => (
                       <span key={t} className="bg-dracula-purple/20 text-dracula-purple px-2 py-1 rounded text-xs border border-dracula-purple/30 font-bold">
                         {t}
@@ -161,7 +161,7 @@ export default function PortfolioClient({ portfolioData }) {
                       href={displayedItem.url} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-xs text-dracula-cyan hover:underline flex items-center space-x-1"
+                      className="text-xs text-dracula-cyan hover:underline flex items-center space-x-1 shrink-0 self-start sm:self-auto"
                     >
                       <span>{lang === 'pt' ? 'Ver Repositório' : 'Visit Repository'}</span>
                       <span className="text-[10px]">↗</span>
@@ -174,13 +174,13 @@ export default function PortfolioClient({ portfolioData }) {
 
           <div className="space-y-3 mt-4">
             {history.map((h, i) => (
-              <div key={i} className="font-mono text-sm">
-                <div className="flex space-x-2">
-                  <span className="text-dracula-green font-bold">gustavo@me</span>
-                  <span className="text-dracula-pink">$</span>
-                  <span>{h.cmd}</span>
+              <div key={i} className="font-mono text-xs sm:text-sm">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-dracula-green font-bold shrink-0">gustavo@me</span>
+                  <span className="text-dracula-pink shrink-0">$</span>
+                  <span className="break-all">{h.cmd}</span>
                 </div>
-                <div className="text-dracula-comment mt-1 ml-4 whitespace-pre-wrap">{h.output}</div>
+                <div className="text-dracula-comment mt-1 ml-2 sm:ml-4 whitespace-pre-wrap break-words">{h.output}</div>
               </div>
             ))}
             <div ref={bottomRef} />
@@ -200,9 +200,9 @@ export default function PortfolioClient({ portfolioData }) {
             }, [])}
             lang={lang}
           />
-          <div className="mt-2 text-[10px] text-dracula-comment font-mono flex items-center space-x-2">
-            <span className="bg-dracula-selection px-1 rounded text-dracula-yellow">TIP:</span>
-            <span>{lang === 'pt' ? 'Comandos: cat [arquivo], help, whoami, date, lang [pt|en], theme [light|dark], clear' : 'Commands: cat [file], help, whoami, date, lang [pt|en], theme [light|dark], clear'}</span>
+          <div className="mt-2 text-[11px] sm:text-xs text-dracula-comment font-mono flex items-start sm:items-center gap-2">
+            <span className="bg-dracula-selection px-1.5 py-0.5 rounded text-dracula-yellow shrink-0">TIP:</span>
+            <span className="break-words">{lang === 'pt' ? 'Comandos: cat [arquivo], help, whoami, date, lang [pt|en], theme [light|dark], clear' : 'Commands: cat [file], help, whoami, date, lang [pt|en], theme [light|dark], clear'}</span>
           </div>
         </div>
       </div>

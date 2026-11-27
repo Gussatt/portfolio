@@ -10,7 +10,7 @@ describe('TerminalPrompt', () => {
 
   it('shows user on small screens and full prompt on large screens', () => {
     render(<TerminalPrompt />);
-    const fullPrompt = screen.getByText('gustavo@portfolio');
+    const fullPrompt = screen.getByText('gustavo@me');
     const shortPrompt = screen.getByText('user');
     
     expect(fullPrompt).toHaveClass('hidden', 'sm:inline');
