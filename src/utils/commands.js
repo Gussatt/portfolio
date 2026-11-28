@@ -1,3 +1,11 @@
+import {
+  getNowOutput,
+  getStackOutput,
+  getPingOutput,
+  getTalkOutput,
+  getIdeaOutput
+} from './terminalPersonality';
+
 export const COMMANDS = [
   'cat',
   'cd',
@@ -8,6 +16,13 @@ export const COMMANDS = [
   'find',
   'open',
   'neofetch',
+  'now',
+  'stack',
+  'ping',
+  'talk',
+  'idea',
+  'incident',
+  'triage',
   'history',
   'echo',
   'uname',
@@ -58,6 +73,34 @@ const MAN_PAGES = {
   neofetch: {
     pt: 'neofetch — Exibe informações do sistema e perfil em ASCII.',
     en: 'neofetch — Display system and portfolio summary in ASCII.'
+  },
+  now: {
+    pt: 'now — Exibe o foco atual, trabalho, estudos e localização.',
+    en: 'now — Show current focus, work, studies, and location.'
+  },
+  stack: {
+    pt: 'stack — Agrega e exibe as tecnologias indexadas nos arquivos do portfólio.',
+    en: 'stack — Aggregate and display technologies across portfolio files.'
+  },
+  ping: {
+    pt: 'ping [gustavo|fatec|braze] — Testa conectividade simulada com alvos do portfólio.',
+    en: 'ping [gustavo|fatec|braze] — Run a simulated ping against portfolio targets.'
+  },
+  talk: {
+    pt: 'talk [support|ai|projects|tinkering] — Notas rápidas sobre suporte, IA e projetos.',
+    en: 'talk [support|ai|projects|tinkering] — Quick notes on support, AI, and projects.'
+  },
+  idea: {
+    pt: 'idea — Sugere uma ideia aleatória de projeto ou experimento de fim de semana.',
+    en: 'idea — Suggest a random weekend project or tinkering idea.'
+  },
+  incident: {
+    pt: 'incident — Inicia o simulador interativo de triagem de incidentes Tier 3.',
+    en: 'incident — Launch the interactive Tier 3 incident triage simulator.'
+  },
+  triage: {
+    pt: 'triage — Alias para "incident": inicia o simulador de triagem de incidentes.',
+    en: 'triage — Alias for "incident": launch the incident triage simulator.'
   },
   history: {
     pt: 'history — Lista os comandos executados nesta sessão.',
@@ -507,6 +550,32 @@ export function executeCommand(rawCmd, context) {
       };
     }
 
+    case 'now':
+      return { status: 'info', output: getNowOutput(lang) };
+
+    case 'stack':
+      return { status: 'info', output: getStackOutput(allFiles, lang) };
+
+    case 'ping':
+      return { status: 'info', output: getPingOutput(args[1], lang) };
+
+    case 'talk':
+      return getTalkOutput(args[1], lang);
+
+    case 'idea':
+      return { status: 'info', output: getIdeaOutput(lang) };
+
+    case 'incident':
+    case 'triage':
+      return {
+        status: 'success',
+        launchIncident: true,
+        output:
+          lang === 'pt'
+            ? 'Iniciando simulador de incidentes Tier 3...'
+            : 'Launching Tier 3 incident triage simulator...'
+      };
+
     case 'clear':
       return { status: 'info', clear: true, output: '' };
 
@@ -526,6 +595,12 @@ export function executeCommand(rawCmd, context) {
                 '  find [padrão]     Localiza arquivos por caminho',
                 '  tree [pasta]      Exibe a árvore de arquivos',
                 '  neofetch          Resumo do sistema em ASCII',
+                '  now               Status atual, trabalho e estudos',
+                '  stack             Tecnologias indexadas no portfólio',
+                '  ping [alvo]       Ping simulado (gustavo, fatec, braze)',
+                '  talk [tópico]     Notas sobre support, ai, projects, tinkering',
+                '  idea              Ideia rápida de projeto/lab',
+                '  incident          Simulador interativo de incidente (alias: triage)',
                 '  doom              Jogue DOOM no terminal',
                 '  man <cmd>         Manual de um comando',
                 '  echo / uname / history / sudo / whoami / date',
@@ -544,6 +619,12 @@ export function executeCommand(rawCmd, context) {
                 '  find [pattern]    Find files by path',
                 '  tree [dir]        Display file hierarchy tree',
                 '  neofetch          ASCII system & profile summary',
+                '  now               Current status, work, and studies',
+                '  stack             Technologies indexed across portfolio',
+                '  ping [target]     Simulated ping (gustavo, fatec, braze)',
+                '  talk [topic]      Notes on support, ai, projects, tinkering',
+                '  idea              Random tinkering / project idea',
+                '  incident          Interactive incident simulator (alias: triage)',
                 '  doom              Play DOOM inside the terminal',
                 '  man <cmd>         Show manual for a command',
                 '  echo / uname / history / sudo / whoami / date',
