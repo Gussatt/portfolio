@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
 @theme {
+  --color-dracula-darker: #21222c;
   --color-dracula-bg: #282a36;
-  --color-dracula-fg: #f8f8f2;
+  --color-dracula-surface: #2f3241;
   --color-dracula-selection: #44475a;
   --color-dracula-comment: #6272a4;
+  --color-dracula-fg: #f8f8f2;
   --color-dracula-cyan: #8be9fd;
   --color-dracula-green: #50fa7b;
   --color-dracula-orange: #ffb86c;
@@ -12,6 +14,11 @@
   --color-dracula-purple: #bd93f9;
   --color-dracula-red: #ff5555;
   --color-dracula-yellow: #f1fa8c;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
@@ -24,21 +31,52 @@ body {
   background: var(--background);
 }
 
+::selection {
+  background: color-mix(in srgb, var(--color-dracula-purple) 35%, transparent);
+  color: var(--color-dracula-fg);
+}
+
 @layer base {
   .theme-light {
     --background: #f8f8f2;
     --foreground: #282a36;
+    --color-dracula-darker: #ecece4;
     --color-dracula-bg: #f8f8f2;
+    --color-dracula-surface: #ffffff;
     --color-dracula-fg: #282a36;
-    --color-dracula-selection: #e6e6e6;
-    
-    /* Darkened Dracula accent colors for better contrast on light background */
-    --color-dracula-yellow: #8b8000;
-    --color-dracula-cyan: #008b8b;
-    --color-dracula-green: #006400;
-    --color-dracula-pink: #c71585;
-    --color-dracula-purple: #4b0082;
-    --color-dracula-orange: #d2691e;
-    --color-dracula-red: #8b0000;
+    --color-dracula-selection: #deded4;
+    --color-dracula-comment: #5c668a;
+
+    /* High-contrast Alucard-inspired Dracula light accents */
+    --color-dracula-purple: #644ac9;
+    --color-dracula-pink: #b81d74;
+    --color-dracula-cyan: #036a96;
+    --color-dracula-green: #14710a;
+    --color-dracula-orange: #a84d10;
+    --color-dracula-yellow: #856b00;
+    --color-dracula-red: #c93326;
   }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-dracula-selection) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--color-dracula-selection);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-dracula-comment);
 }

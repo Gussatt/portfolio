@@ -1,9 +1,9 @@
 import Image from 'next/image';
 
-export default function ProfileImage({ src, alt, size = 64 }) {
+export default function ProfileImage({ src, alt, size = 68 }) {
   return (
-    <div 
-      className="relative overflow-hidden border-2 border-dracula-purple rounded-full shadow-lg transition-transform duration-300 hover:scale-105"
+    <div
+      className="relative overflow-hidden rounded-full border border-dracula-selection bg-dracula-bg"
       style={{ width: size, height: size }}
     >
       <Image
@@ -11,7 +11,7 @@ export default function ProfileImage({ src, alt, size = 64 }) {
         alt={alt}
         fill
         sizes={`${size}px`}
-        className="object-cover transition-all duration-500"
+        className="object-cover"
         priority
       />
     </div>

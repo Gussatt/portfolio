@@ -1,210 +1,267 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+
+import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import TerminalLayout from '@/components/TerminalLayout';
 import SidebarTree from '@/components/SidebarTree';
+import FileViewer from '@/components/FileViewer';
+import DoomPlayer from '@/components/DoomPlayer';
 import TerminalCommandInput from '@/components/TerminalCommandInput';
+import { executeCommand } from '@/utils/commands';
+import { captureEvent } from '@/utils/analytics';
+
+function collectFiles(node) {
+  if (!node) return [];
+  if (node.type === 'file') return [node];
+  if (!node.children) return [];
+  return Object.values(node.children).flatMap(collectFiles);
+}
+
+function collectDirs(node) {
+  if (!node || node.type !== 'directory' || !node.children) return [];
+  return Object.values(node.children)
+    .filter((n) => n.type === 'directory')
+    .flatMap((d) => [d.name, ...collectDirs(d)]);
+}
+
+const QUICK_COMMANDS = ['ls', 'tree', 'neofetch', 'doom', 'whoami', 'help', 'clear'];
+
+function detectInitialLang() {
+  if (typeof navigator === 'undefined') return 'en';
+  const primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return primary.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+}
+
+const emptySubscribe = () => () => {};
+const getServerLang = () => 'en';
 
 export default function PortfolioClient({ portfolioData }) {
-  const [lang, setLang] = useState('pt');
+  const detectedLang = useSyncExternalStore(emptySubscribe, detectInitialLang, getServerLang);
+  const [manualLang, setLang] = useState(null);
+  const lang = manualLang ?? detectedLang;
   const [theme, setTheme] = useState('dark');
-  // Get about file for the current language
-  const aboutFile = portfolioData[lang].root.children.about;
-  const [selectedItem, setSelectedItem] = useState(aboutFile || null);
+  const [cwd, setCwd] = useState('~');
+  const [isDoomOpen, setIsDoomOpen] = useState(false);
+
+  const aboutFile = portfolioData[lang]?.root?.children?.about || null;
+  const [selectedItem, setSelectedItem] = useState(aboutFile);
   const [history, setHistory] = useState([]);
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    // Apply theme class to body
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  }, [lang]);
+
+  useEffect(() => {
     document.body.classList.toggle('theme-light', theme === 'light');
   }, [theme]);
 
-  // Derived state: get the item to display based on the selected name and current language
-  const displayedItem = (() => {
-    if (!selectedItem) return null;
-    
-    const findFileByName = (obj, name) => {
-      if (obj.type === 'file' && obj.name === name) return obj;
-      if (obj.children) {
-        for (const child of Object.values(obj.children)) {
-          const found = findFileByName(child, name);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-    
-    return findFileByName(portfolioData[lang].root, selectedItem.name);
-  })();
-
   const currentData = portfolioData[lang];
 
-  const handleCommand = (cmd) => {
-    const args = cmd.split(' ');
-    const command = args[0].toLowerCase();
-    let output = '';
+  const allFiles = useMemo(() => collectFiles(currentData?.root), [currentData]);
+  const availableDirs = useMemo(() => collectDirs(currentData?.root), [currentData]);
 
-    switch (command) {
-      case 'cat': {
-        const fileName = args[1];
-        if (!fileName) {
-          output = lang === 'pt' ? 'cat: falta o operando arquivo' : 'cat: missing file operand';
-        } else {
-          const findFile = (obj) => {
-            if (obj.type === 'file' && (obj.name === fileName || obj.name === `${fileName}.md`)) {
-              return obj;
-            }
-            if (obj.children) {
-              for (const child of Object.values(obj.children)) {
-                const found = findFile(child);
-                if (found) return found;
-              }
-            }
-            return null;
-          };
-          const file = findFile(currentData.root);
-          if (file) {
-            setSelectedItem(file);
-            output = lang === 'pt' ? `Lendo ${file.name}...` : `Reading ${file.name}...`;
-          } else {
-            output = lang === 'pt' ? `cat: ${fileName}: Arquivo ou diretório inexistente` : `cat: ${fileName}: No such file or directory`;
-          }
-        }
-        break;
-      }
-      case 'clear':
-        setHistory([]);
-        setSelectedItem(null);
-        return;
-      case 'help':
-        output = lang === 'pt'
-          ? 'Comandos disponíveis: cat, clear, help, whoami, date, lang [pt|en], theme [light|dark]'
-          : 'Available commands: cat, clear, help, whoami, date, lang [pt|en], theme [light|dark]';
-        break;
-      case 'whoami':
-        output = lang === 'pt'
-          ? 'Gustavo Saturnino - Engenheiro de software.'
-          : 'Gustavo Saturnino - Software Engineer.';
-        break;
-      case 'date':
-        output = new Date().toString();
-        break;
-      case 'lang':
-        if (args[1] === 'en' || args[1] === 'pt') {
-          setLang(args[1]);
-          output = args[1] === 'en' ? 'Language switched to English.' : 'Idioma alterado para Português.';
-        } else {
-          output = lang === 'pt' ? 'Uso: lang [pt|en]' : 'Usage: lang [pt|en]';
-        }
-        break;
-      case 'theme':
-        if (args[1] === 'light' || args[1] === 'dark') {
-          setTheme(args[1]);
-          output = lang === 'pt' ? `Tema alterado para ${args[1]}.` : `Theme switched to ${args[1]}.`;
-        } else {
-          output = lang === 'pt' ? 'Uso: theme [light|dark]' : 'Usage: theme [light|dark]';
-        }
-        break;
-      default:
-        output = lang === 'pt' ? `comando não encontrado: ${command}` : `command not found: ${command}`;
+  const displayedItem = useMemo(() => {
+    if (!selectedItem) return null;
+    return allFiles.find((f) => f.name === selectedItem.name) || null;
+  }, [allFiles, selectedItem]);
+
+  const currentIndex = displayedItem
+    ? allFiles.findIndex((f) => f.name === displayedItem.name)
+    : -1;
+  const prevItem = currentIndex > 0 ? allFiles[currentIndex - 1] : null;
+  const nextItem =
+    currentIndex !== -1 && currentIndex < allFiles.length - 1
+      ? allFiles[currentIndex + 1]
+      : null;
+
+  const availableFiles = useMemo(() => allFiles.map((f) => f.name), [allFiles]);
+  const commandHistory = useMemo(() => history.map((h) => h.cmd), [history]);
+
+  const handleSelectFile = (file) => {
+    setIsDoomOpen(false);
+    setSelectedItem(file);
+    if (file) {
+      captureEvent('portfolio_file_viewed', {
+        file: file.path || file.name,
+        category: file.category || 'about',
+        lang
+      });
+    }
+  };
+
+  const handleLangChange = (nextLang) => {
+    setLang(nextLang);
+    captureEvent('language_changed', { lang: nextLang });
+  };
+
+  const handleThemeChange = (nextTheme) => {
+    setTheme(nextTheme);
+    captureEvent('theme_changed', { theme: nextTheme });
+  };
+
+  const handleCommand = (rawCmd) => {
+    const trimmed = rawCmd.trim();
+    if (!trimmed) return;
+
+    const commandName = trimmed.split(/\s+/)[0].toLowerCase();
+    const result = executeCommand(trimmed, {
+      root: currentData.root,
+      allFiles,
+      cwd,
+      lang,
+      theme,
+      history,
+      activeItem: displayedItem
+    });
+
+    captureEvent('terminal_command_run', {
+      command: commandName,
+      status: result.status
+    });
+
+    if (result.clear) {
+      setHistory([]);
+      setSelectedItem(null);
+      setIsDoomOpen(false);
+      return;
     }
 
-    setHistory(prev => [...prev, { cmd, output }]);
+    if (result.nextCwd !== undefined) setCwd(result.nextCwd);
+    if (result.selectFile) {
+      setIsDoomOpen(false);
+      setSelectedItem(result.selectFile);
+    }
+    if (result.setLang) setLang(result.setLang);
+    if (result.setTheme) setTheme(result.setTheme);
+    if (result.openUrl && typeof window !== 'undefined') {
+      window.open(result.openUrl, '_blank', 'noopener,noreferrer');
+    }
+    if (result.launchDoom) {
+      setIsDoomOpen(true);
+      captureEvent('doom_launched', { lang });
+    }
+
+    setHistory((prev) => [
+      ...prev,
+      { cmd: trimmed, output: result.output, status: result.status, path: cwd }
+    ]);
   };
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [history]);
 
+  const activePath = isDoomOpen
+    ? '~/bin/doom'
+    : displayedItem?.path || displayedItem?.name || cwd;
+
   return (
     <TerminalLayout
-      sidebar={<SidebarTree data={currentData} onSelect={setSelectedItem} lang={lang} />}
+      sidebar={
+        <SidebarTree
+          data={currentData}
+          onSelect={handleSelectFile}
+          selectedItem={isDoomOpen ? null : displayedItem}
+          lang={lang}
+        />
+      }
       theme={theme}
-      setTheme={setTheme}
+      setTheme={handleThemeChange}
       lang={lang}
-      setLang={setLang}
+      setLang={handleLangChange}
+      activePath={activePath}
     >
-      <div className="flex flex-col min-h-full">
+      <div className="max-w-3xl mx-auto w-full flex flex-col min-h-full">
         <div className="flex-1">
-          {/* Render Selected Item */}
-          <AnimatePresence mode="wait">
-            {displayedItem && (
-              <motion.div
-                key={displayedItem.name}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mb-4 sm:mb-8 p-3.5 sm:p-6 bg-dracula-selection/30 rounded-lg border border-dracula-selection"
-              >
-                <h1 className="text-xl sm:text-2xl lg:text-3xl text-dracula-pink font-bold mb-2.5 sm:mb-4 break-words">{displayedItem.title}</h1>
-                <p className="text-sm sm:text-base lg:text-lg leading-relaxed mb-4 sm:mb-6 whitespace-pre-wrap break-words">{displayedItem.content}</p>
-                <div className="bg-dracula-selection p-3 sm:p-4 rounded-lg mb-4 border-l-4 border-dracula-yellow shadow-inner">
-                  <h2 className="text-dracula-yellow font-bold uppercase text-xs mb-2">
-                    {lang === 'pt' ? 'Notas Técnicas' : 'Technical Notes'}
-                  </h2>
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:text-sm">
-                    {displayedItem.learnings.map(l => (
-                      <li key={l} className="flex items-start"><span className="text-dracula-green mr-2 shrink-0 mt-0.5">➜</span> <span className="break-words">{l}</span></li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                    {displayedItem.tech.map(t => (
-                      <span key={t} className="bg-dracula-purple/20 text-dracula-purple px-2 py-1 rounded text-xs border border-dracula-purple/30 font-bold">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                  {displayedItem.url && (
-                    <a 
-                      href={displayedItem.url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-xs text-dracula-cyan hover:underline flex items-center space-x-1 shrink-0 self-start sm:self-auto"
-                    >
-                      <span>{lang === 'pt' ? 'Ver Repositório' : 'Visit Repository'}</span>
-                      <span className="text-[10px]">↗</span>
-                    </a>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {isDoomOpen ? (
+            <DoomPlayer lang={lang} onExit={() => setIsDoomOpen(false)} />
+          ) : (
+            <AnimatePresence mode="wait">
+              <FileViewer
+                key={displayedItem ? displayedItem.name : 'empty'}
+                item={displayedItem}
+                lang={lang}
+                prevItem={prevItem}
+                nextItem={nextItem}
+                onSelect={handleSelectFile}
+                onRunCommand={handleCommand}
+              />
+            </AnimatePresence>
+          )}
 
-          <div className="space-y-3 mt-4">
-            {history.map((h, i) => (
-              <div key={i} className="font-mono text-xs sm:text-sm">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-dracula-green font-bold shrink-0">gustavo@me</span>
-                  <span className="text-dracula-pink shrink-0">$</span>
-                  <span className="break-all">{h.cmd}</span>
-                </div>
-                <div className="text-dracula-comment mt-1 ml-2 sm:ml-4 whitespace-pre-wrap break-words">{h.output}</div>
+          {!isDoomOpen && history.length > 0 && (
+            <section
+              aria-label={lang === 'pt' ? 'Histórico de comandos' : 'Command output history'}
+              className="mb-5 pt-4 border-t border-dracula-selection/50 font-mono text-xs sm:text-sm"
+            >
+              <div className="flex items-center justify-end mb-2">
+                <button
+                  type="button"
+                  onClick={() => setHistory([])}
+                  className="text-[11px] text-dracula-comment hover:text-dracula-fg transition-colors cursor-pointer"
+                  aria-label={lang === 'pt' ? 'Limpar histórico' : 'Clear output'}
+                >
+                  {lang === 'pt' ? 'limpar saída' : 'clear output'}
+                </button>
               </div>
-            ))}
-            <div ref={bottomRef} />
-          </div>
+              <div className="space-y-3">
+                {history.map((h, i) => (
+                  <div key={i}>
+                    <div className="flex flex-wrap items-baseline gap-x-1.5">
+                      <span className="text-dracula-green font-medium shrink-0">gustavo@me</span>
+                      <span className="text-dracula-purple shrink-0">{h.path || '~'}</span>
+                      <span className="text-dracula-pink shrink-0">$</span>
+                      <span className="break-all text-dracula-fg">{h.cmd}</span>
+                    </div>
+                    {h.output && (
+                      <pre
+                        className={`mt-1 ml-2 sm:ml-4 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed ${
+                          h.status === 'error'
+                            ? 'text-dracula-red'
+                            : h.status === 'success'
+                              ? 'text-dracula-green'
+                              : 'text-dracula-fg/80'
+                        }`}
+                      >
+                        {h.output}
+                      </pre>
+                    )}
+                  </div>
+                ))}
+                <div ref={bottomRef} />
+              </div>
+            </section>
+          )}
         </div>
 
-        <div className="flex-shrink-0">
-          <TerminalCommandInput 
-            onCommand={handleCommand} 
-            availableFiles={Object.values(currentData.root.children).reduce((acc, curr) => {
-              const getFiles = (obj) => {
-                if (obj.type === 'file') return [obj.name];
-                if (obj.children) return Object.values(obj.children).flatMap(getFiles);
-                return [];
-              };
-              return [...acc, ...getFiles(curr)];
-            }, [])}
-            lang={lang}
-          />
-          <div className="mt-2 text-[11px] sm:text-xs text-dracula-comment font-mono flex items-start sm:items-center gap-2">
-            <span className="bg-dracula-selection px-1.5 py-0.5 rounded text-dracula-yellow shrink-0">TIP:</span>
-            <span className="break-words">{lang === 'pt' ? 'Comandos: cat [arquivo], help, whoami, date, lang [pt|en], theme [light|dark], clear' : 'Commands: cat [file], help, whoami, date, lang [pt|en], theme [light|dark], clear'}</span>
+        {!isDoomOpen && (
+          <div className="shrink-0">
+            <TerminalCommandInput
+              onCommand={handleCommand}
+              currentPath={cwd}
+              availableFiles={availableFiles}
+              availableDirs={availableDirs}
+              commandHistory={commandHistory}
+              lang={lang}
+            />
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-dracula-comment">
+              {QUICK_COMMANDS.map((cmd, idx) => (
+                <span key={cmd} className="inline-flex items-center gap-2">
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <button
+                    type="button"
+                    onClick={() => handleCommand(cmd)}
+                    className="hover:text-dracula-fg transition-colors cursor-pointer"
+                  >
+                    {cmd}
+                  </button>
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </TerminalLayout>
   );
