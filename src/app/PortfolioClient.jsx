@@ -6,6 +6,7 @@ import TerminalLayout from '@/components/TerminalLayout';
 import SidebarTree from '@/components/SidebarTree';
 import FileViewer from '@/components/FileViewer';
 import DoomPlayer from '@/components/DoomPlayer';
+import IncidentSimulator from '@/components/IncidentSimulator';
 import TerminalCommandInput from '@/components/TerminalCommandInput';
 import { executeCommand } from '@/utils/commands';
 import { captureEvent } from '@/utils/analytics';
@@ -24,7 +25,7 @@ function collectDirs(node) {
     .flatMap((d) => [d.name, ...collectDirs(d)]);
 }
 
-const QUICK_COMMANDS = ['ls', 'tree', 'neofetch', 'doom', 'whoami', 'help', 'clear'];
+const QUICK_COMMANDS = ['ls', 'stack', 'talk', 'incident', 'doom', 'neofetch', 'help', 'clear'];
 
 function detectInitialLang() {
   if (typeof navigator === 'undefined') return 'en';
@@ -42,6 +43,7 @@ export default function PortfolioClient({ portfolioData }) {
   const [theme, setTheme] = useState('dark');
   const [cwd, setCwd] = useState('~');
   const [isDoomOpen, setIsDoomOpen] = useState(false);
+  const [isIncidentOpen, setIsIncidentOpen] = useState(false);
 
   const aboutFile = portfolioData[lang]?.root?.children?.about || null;
   const [selectedItem, setSelectedItem] = useState(aboutFile);
@@ -80,6 +82,7 @@ export default function PortfolioClient({ portfolioData }) {
 
   const handleSelectFile = (file) => {
     setIsDoomOpen(false);
+    setIsIncidentOpen(false);
     setSelectedItem(file);
     if (file) {
       captureEvent('portfolio_file_viewed', {
@@ -124,12 +127,14 @@ export default function PortfolioClient({ portfolioData }) {
       setHistory([]);
       setSelectedItem(null);
       setIsDoomOpen(false);
+      setIsIncidentOpen(false);
       return;
     }
 
     if (result.nextCwd !== undefined) setCwd(result.nextCwd);
     if (result.selectFile) {
       setIsDoomOpen(false);
+      setIsIncidentOpen(false);
       setSelectedItem(result.selectFile);
     }
     if (result.setLang) setLang(result.setLang);
@@ -138,8 +143,14 @@ export default function PortfolioClient({ portfolioData }) {
       window.open(result.openUrl, '_blank', 'noopener,noreferrer');
     }
     if (result.launchDoom) {
+      setIsIncidentOpen(false);
       setIsDoomOpen(true);
       captureEvent('doom_launched', { lang });
+    }
+    if (result.launchIncident) {
+      setIsDoomOpen(false);
+      setIsIncidentOpen(true);
+      captureEvent('incident_launched', { lang });
     }
 
     setHistory((prev) => [
@@ -152,9 +163,12 @@ export default function PortfolioClient({ portfolioData }) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [history]);
 
+  const isPlayerOpen = isDoomOpen || isIncidentOpen;
   const activePath = isDoomOpen
     ? '~/bin/doom'
-    : displayedItem?.path || displayedItem?.name || cwd;
+    : isIncidentOpen
+      ? '~/bin/incident'
+      : displayedItem?.path || displayedItem?.name || cwd;
 
   return (
     <TerminalLayout
@@ -162,7 +176,7 @@ export default function PortfolioClient({ portfolioData }) {
         <SidebarTree
           data={currentData}
           onSelect={handleSelectFile}
-          selectedItem={isDoomOpen ? null : displayedItem}
+          selectedItem={isPlayerOpen ? null : displayedItem}
           lang={lang}
         />
       }
@@ -176,6 +190,8 @@ export default function PortfolioClient({ portfolioData }) {
         <div className="flex-1">
           {isDoomOpen ? (
             <DoomPlayer lang={lang} onExit={() => setIsDoomOpen(false)} />
+          ) : isIncidentOpen ? (
+            <IncidentSimulator lang={lang} onExit={() => setIsIncidentOpen(false)} />
           ) : (
             <AnimatePresence mode="wait">
               <FileViewer
@@ -190,7 +206,7 @@ export default function PortfolioClient({ portfolioData }) {
             </AnimatePresence>
           )}
 
-          {!isDoomOpen && history.length > 0 && (
+          {!isPlayerOpen && history.length > 0 && (
             <section
               aria-label={lang === 'pt' ? 'Histórico de comandos' : 'Command output history'}
               className="mb-5 pt-4 border-t border-dracula-selection/50 font-mono text-xs sm:text-sm"
@@ -235,7 +251,7 @@ export default function PortfolioClient({ portfolioData }) {
           )}
         </div>
 
-        {!isDoomOpen && (
+        {!isPlayerOpen && (
           <div className="shrink-0">
             <TerminalCommandInput
               onCommand={handleCommand}

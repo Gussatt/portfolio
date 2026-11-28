@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { COMMANDS } from '@/utils/commands';
+import { TALK_TOPICS, PING_TARGETS } from '@/utils/terminalPersonality';
 
 export default function TerminalCommandInput({
   onCommand,
@@ -54,6 +55,14 @@ export default function TerminalCommandInput({
     }
     if (cmd === 'theme') {
       const match = ['dark', 'light'].find((t) => t.startsWith(arg) && t !== arg);
+      return match ? match.slice(arg.length) : '';
+    }
+    if (cmd === 'talk') {
+      const match = TALK_TOPICS.find((t) => t.startsWith(arg) && t !== arg);
+      return match ? match.slice(arg.length) : '';
+    }
+    if (cmd === 'ping') {
+      const match = PING_TARGETS.find((p) => p.startsWith(arg) && p !== arg);
       return match ? match.slice(arg.length) : '';
     }
     return '';

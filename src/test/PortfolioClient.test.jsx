@@ -154,4 +154,40 @@ describe('PortfolioClient', () => {
     fireEvent.click(screen.getByRole('button', { name: /exit \[esc\]/i }));
     expect(screen.queryByLabelText('DOOM E1M1')).not.toBeInTheDocument();
   });
+
+  it('launches IncidentSimulator via terminal, closes on sidebar click, and exits on Escape', async () => {
+    render(<PortfolioClient portfolioData={mockPortfolioData} />);
+    const input = screen.getByLabelText('Terminal command input');
+
+    fireEvent.change(input, { target: { value: 'incident' } });
+    fireEvent.submit(input.closest('form'));
+
+    expect(await screen.findByLabelText('Tier 3 Incident Simulator')).toBeInTheDocument();
+    expect(screen.getByText('~/bin/incident — P1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^second-brain$/i }));
+    expect(screen.queryByLabelText('Tier 3 Incident Simulator')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Second Brain' })).toBeInTheDocument();
+
+    const inputAfter = screen.getByLabelText('Terminal command input');
+    fireEvent.change(inputAfter, { target: { value: 'incident' } });
+    fireEvent.submit(inputAfter.closest('form'));
+    expect(await screen.findByLabelText('Tier 3 Incident Simulator')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByLabelText('Tier 3 Incident Simulator')).not.toBeInTheDocument();
+  });
+
+  it('autocompletes talk topics and ping targets on Tab', () => {
+    render(<PortfolioClient portfolioData={mockPortfolioData} />);
+    const input = screen.getByLabelText('Terminal command input');
+
+    fireEvent.change(input, { target: { value: 'talk s' } });
+    fireEvent.keyDown(input, { key: 'Tab' });
+    expect(input).toHaveValue('talk support');
+
+    fireEvent.change(input, { target: { value: 'ping g' } });
+    fireEvent.keyDown(input, { key: 'Tab' });
+    expect(input).toHaveValue('ping gustavo');
+  });
 });
