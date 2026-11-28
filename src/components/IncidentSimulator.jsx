@@ -5,7 +5,7 @@ import { INCIDENT_STEPS } from '@/utils/terminalPersonality';
 
 const UI_COPY = {
   pt: {
-    topTitle: '~/bin/incident — P1',
+    topTitle: '~/bin/incident — P1: Sexta 17:55',
     restart: 'reiniciar [r]',
     exit: 'sair [esc]',
     resolvedTitle: '[POST-MORTEM — INCIDENTE RESOLVIDO]',
@@ -15,7 +15,7 @@ const UI_COPY = {
     hint: '1–3 escolher · R reiniciar · Esc sair'
   },
   en: {
-    topTitle: '~/bin/incident — P1',
+    topTitle: '~/bin/incident — P1: Friday 17:55',
     restart: 'restart [r]',
     exit: 'exit [esc]',
     resolvedTitle: '[POST-MORTEM — INCIDENT RESOLVED]',

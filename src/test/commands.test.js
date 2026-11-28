@@ -152,15 +152,30 @@ describe('Command Engine', () => {
       const res = executeCommand(`talk ${topic}`, baseCtx);
       expect(res.status).toBe('info');
       expect(res.output.length).toBeGreaterThan(10);
+      expect(res.output).toContain('open linkedin');
     }
 
     const indexed = getTalkOutput('support', 'en', 0);
     expect(indexed.status).toBe('info');
     expect(indexed.output.length).toBeGreaterThan(10);
+    expect(indexed.output).toContain('open linkedin');
+
+    const ptRes = executeCommand('talk ai', { ...baseCtx, lang: 'pt' });
+    expect(ptRes.status).toBe('info');
+    expect(ptRes.output).toContain('open linkedin');
+
+    const enRes = executeCommand('talk ai', { ...baseCtx, lang: 'en' });
+    expect(enRes.status).toBe('info');
+    expect(enRes.output).toContain('open linkedin');
 
     const omitted = executeCommand('talk', baseCtx);
     expect(omitted.status).toBe('info');
     expect(omitted.output.length).toBeGreaterThan(10);
+    expect(omitted.output).toContain('open linkedin');
+
+    const omittedPt = getTalkOutput(undefined, 'pt', 0);
+    expect(omittedPt.status).toBe('info');
+    expect(omittedPt.output).toContain('open linkedin');
 
     const unknownEn = executeCommand('talk cooking', baseCtx);
     const unknownPt = executeCommand('talk cooking', { ...baseCtx, lang: 'pt' });

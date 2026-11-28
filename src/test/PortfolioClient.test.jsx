@@ -163,7 +163,7 @@ describe('PortfolioClient', () => {
     fireEvent.submit(input.closest('form'));
 
     expect(await screen.findByLabelText('Tier 3 Incident Simulator')).toBeInTheDocument();
-    expect(screen.getByText('~/bin/incident — P1')).toBeInTheDocument();
+    expect(screen.getByText('~/bin/incident — P1: Friday 17:55')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^second-brain$/i }));
     expect(screen.queryByLabelText('Tier 3 Incident Simulator')).not.toBeInTheDocument();

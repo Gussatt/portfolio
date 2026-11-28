@@ -9,6 +9,7 @@ describe('IncidentSimulator', () => {
     const step1 = INCIDENT_STEPS.pt[0];
 
     expect(screen.getByLabelText('Tier 3 Incident Simulator')).toBeInTheDocument();
+    expect(screen.getByText('~/bin/incident — P1: Sexta 17:55')).toBeInTheDocument();
     expect(screen.getByText(step1.title)).toBeInTheDocument();
     expect(screen.getByText(step1.alert)).toBeInTheDocument();
     expect(screen.getByText(step1.prompt)).toBeInTheDocument();
@@ -22,6 +23,7 @@ describe('IncidentSimulator', () => {
     render(<IncidentSimulator lang="en" />);
     const step1 = INCIDENT_STEPS.en[0];
 
+    expect(screen.getByText('~/bin/incident — P1: Friday 17:55')).toBeInTheDocument();
     expect(screen.getByText(step1.title)).toBeInTheDocument();
     expect(screen.getByText(step1.alert)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /restart \[r\]/i })).toBeInTheDocument();

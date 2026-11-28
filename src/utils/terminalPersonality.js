@@ -191,6 +191,10 @@ const TALK_ENTRIES = {
 
 export function getTalkOutput(topic, lang = 'pt', index) {
   const l = getLang(lang);
+  const nudge =
+    l === 'pt'
+      ? 'Quer trocar ideia? Digite: open linkedin'
+      : 'Want to chat? Run: open linkedin';
 
   if (!topic || !topic.trim()) {
     const selectedTopic = pickEntry(TALK_TOPICS, index);
@@ -199,7 +203,7 @@ export function getTalkOutput(topic, lang = 'pt', index) {
       l === 'pt'
         ? `Tópicos disponíveis: ${TALK_TOPICS.join(', ')}`
         : `Available topics: ${TALK_TOPICS.join(', ')}`;
-    return { status: 'info', output: `${quote}\n${hint}` };
+    return { status: 'info', output: `${quote}\n${hint}\n${nudge}` };
   }
 
   const key = topic.trim().toLowerCase();
@@ -215,7 +219,7 @@ export function getTalkOutput(topic, lang = 'pt', index) {
 
   return {
     status: 'info',
-    output: pickEntry(TALK_ENTRIES[l][key], index)
+    output: `${pickEntry(TALK_ENTRIES[l][key], index)}\n${nudge}`
   };
 }
 
