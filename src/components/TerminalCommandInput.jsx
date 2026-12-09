@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { COMMANDS } from '@/utils/commands';
-import { TALK_TOPICS, PING_TARGETS } from '@/utils/terminalPersonality';
+import { PING_TARGETS, TALK_TOPICS } from '@/utils/terminalPersonality';
 
 export default function TerminalCommandInput({
   onCommand,
@@ -49,20 +49,20 @@ export default function TerminalCommandInput({
       const match = COMMANDS.find((c) => c.startsWith(arg) && c !== arg);
       return match ? match.slice(arg.length) : '';
     }
-    if (cmd === 'lang') {
-      const match = ['pt', 'en'].find((l) => l.startsWith(arg) && l !== arg);
-      return match ? match.slice(arg.length) : '';
-    }
-    if (cmd === 'theme') {
-      const match = ['dark', 'light'].find((t) => t.startsWith(arg) && t !== arg);
-      return match ? match.slice(arg.length) : '';
-    }
     if (cmd === 'talk') {
       const match = TALK_TOPICS.find((t) => t.startsWith(arg) && t !== arg);
       return match ? match.slice(arg.length) : '';
     }
     if (cmd === 'ping') {
       const match = PING_TARGETS.find((p) => p.startsWith(arg) && p !== arg);
+      return match ? match.slice(arg.length) : '';
+    }
+    if (cmd === 'lang') {
+      const match = ['pt', 'en'].find((l) => l.startsWith(arg) && l !== arg);
+      return match ? match.slice(arg.length) : '';
+    }
+    if (cmd === 'theme') {
+      const match = ['dark', 'light'].find((t) => t.startsWith(arg) && t !== arg);
       return match ? match.slice(arg.length) : '';
     }
     return '';
@@ -109,48 +109,46 @@ export default function TerminalCommandInput({
   };
 
   return (
-    <div className="border-t border-dracula-selection/60 pt-4">
-      <form onSubmit={handleSubmit} className="flex items-center space-x-1.5 sm:space-x-2 relative">
-        <span className="text-dracula-green font-mono font-medium hidden sm:inline shrink-0">
-          gustavo@me
-        </span>
-        <span className="text-dracula-green font-mono font-medium sm:hidden shrink-0">
-          user
-        </span>
-        <span className="text-dracula-comment font-mono shrink-0">:</span>
-        <span className="text-dracula-purple font-mono shrink-0">{currentPath}</span>
-        <span className="text-dracula-pink font-mono shrink-0">$</span>
+    <form onSubmit={handleSubmit} className="flex items-center space-x-1.5 sm:space-x-2 relative">
+      <span className="text-dracula-green font-mono font-medium hidden sm:inline shrink-0">
+        gustavo@me
+      </span>
+      <span className="text-dracula-green font-mono font-medium sm:hidden shrink-0">
+        user
+      </span>
+      <span className="text-dracula-comment font-mono shrink-0">:</span>
+      <span className="text-dracula-purple font-mono shrink-0">{currentPath}</span>
+      <span className="text-dracula-pink font-mono shrink-0">$</span>
 
-        <div className="relative flex-1 min-w-0 flex items-center">
-          <input
-            ref={inputRef}
-            className="bg-transparent border-none outline-none w-full min-w-0 text-sm text-dracula-fg placeholder:text-dracula-comment/70 font-mono z-10"
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              setHistoryIndex(-1);
-            }}
-            onKeyDown={handleKeyDown}
-            placeholder={lang === 'pt' ? 'help, ls, neofetch, doom...' : 'help, ls, neofetch, doom...'}
-            spellCheck="false"
-            autoComplete="off"
-            autoCapitalize="off"
-            aria-label={lang === 'pt' ? 'Entrada de comando do terminal' : 'Terminal command input'}
-          />
-          {suggestion && (
-            <div className="absolute left-0 pointer-events-none text-sm text-dracula-comment font-mono flex truncate max-w-full">
-              <span className="invisible whitespace-pre">{input}</span>
-              <span>{suggestion}</span>
-            </div>
-          )}
-        </div>
-
+      <div className="relative flex-1 min-w-0 flex items-center">
+        <input
+          ref={inputRef}
+          className="bg-transparent border-none outline-none w-full min-w-0 text-sm text-dracula-fg placeholder:text-dracula-comment/70 font-mono z-10"
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setHistoryIndex(-1);
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={lang === 'pt' ? 'help, ls, stack, talk, incident, doom...' : 'help, ls, stack, talk, incident, doom...'}
+          spellCheck="false"
+          autoComplete="off"
+          autoCapitalize="off"
+          aria-label={lang === 'pt' ? 'Entrada de comando do terminal' : 'Terminal command input'}
+        />
         {suggestion && (
-          <span className="hidden sm:inline text-[11px] font-mono text-dracula-comment shrink-0">
-            tab
-          </span>
+          <div className="absolute left-0 pointer-events-none text-sm text-dracula-comment font-mono flex truncate max-w-full">
+            <span className="invisible whitespace-pre">{input}</span>
+            <span>{suggestion}</span>
+          </div>
         )}
-      </form>
-    </div>
+      </div>
+
+      {suggestion && (
+        <span className="hidden sm:inline text-[11px] font-mono text-dracula-comment shrink-0">
+          tab
+        </span>
+      )}
+    </form>
   );
 }

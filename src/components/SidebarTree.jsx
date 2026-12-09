@@ -28,13 +28,20 @@ const SidebarItem = ({ item, name, depth = 0, onSelect, onClose, selectedItem })
         onClick={handleSelect}
         aria-current={isActive ? 'page' : undefined}
         aria-expanded={isDirectory ? isOpen : undefined}
-        className={`group flex items-center gap-1.5 py-1.5 px-2 w-full text-left cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-dracula-purple ${
+        className={`relative group flex items-center gap-1.5 py-1.5 px-2 w-full text-left cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-dracula-purple ${
           isActive
-            ? 'border-l-2 border-dracula-pink bg-dracula-selection/40 text-dracula-fg font-medium'
-            : 'border-l-2 border-transparent text-dracula-fg/80 hover:bg-dracula-selection/25 hover:text-dracula-fg'
+            ? 'bg-dracula-selection/40 text-dracula-fg font-medium'
+            : 'text-dracula-fg/80 hover:bg-dracula-selection/25 hover:text-dracula-fg'
         }`}
-        style={{ paddingLeft: `${depth * 12 + 8}px` }}
+        style={{ paddingLeft: `${depth * 12 + 10}px` }}
       >
+        {isActive && (
+          <motion.span
+            layoutId="sidebarActiveIndicator"
+            transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+            className="absolute left-0 inset-y-0.5 w-[2px] bg-dracula-pink"
+          />
+        )}
         {isDirectory ? (
           <>
             <motion.span
@@ -88,10 +95,20 @@ const SidebarItem = ({ item, name, depth = 0, onSelect, onClose, selectedItem })
   );
 };
 
-export default function SidebarTree({ data, onSelect, onClose, selectedItem, lang = 'pt' }) {
+export default function SidebarTree({
+  data,
+  onSelect,
+  onClose,
+  selectedItem,
+  lang = 'pt',
+  onLaunchDoom,
+  onLaunchIncident,
+  activeMode = null,
+  onOpenPalette
+}) {
   const MIN_WIDTH = 240;
   const MAX_WIDTH = 460;
-  const DEFAULT_WIDTH = 290;
+  const DEFAULT_WIDTH = 285;
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WIDTH);
   const isResizingRef = useRef(false);
   const startXRef = useRef(0);
@@ -131,32 +148,48 @@ export default function SidebarTree({ data, onSelect, onClose, selectedItem, lan
   return (
     <nav
       aria-label={lang === 'pt' ? 'Navegação de arquivos do portfólio' : 'Portfolio file navigation'}
-      className="border-r border-dracula-selection/70 flex flex-col font-mono text-sm bg-dracula-darker overflow-hidden h-full transition-colors duration-300 relative w-[275px] max-w-[85vw] lg:w-[var(--sidebar-width)] lg:max-w-none"
+      className="border-r border-dracula-selection/70 flex flex-col font-mono text-sm bg-dracula-darker overflow-hidden h-full relative w-[275px] max-w-[85vw] lg:w-[var(--sidebar-width)] lg:max-w-none"
       style={{ '--sidebar-width': `${sidebarWidth}px` }}
     >
-      <div className="px-5 py-6 border-b border-dracula-selection/70 flex flex-col items-center relative">
+      <div className="px-4 py-4 border-b border-dracula-selection/70 flex items-center gap-3 relative">
+        <ProfileImage
+          src="/profile_photo.png"
+          alt="Gustavo Saturnino"
+          size={46}
+        />
+        <div className="min-w-0 flex-1 pr-6 lg:pr-0">
+          <h2 className="text-[15px] font-display font-semibold text-dracula-fg tracking-tight truncate">
+            Gustavo Saturnino
+          </h2>
+          <p className="text-[11px] font-mono text-dracula-comment truncate">
+            Curious Talker
+          </p>
+        </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="lg:hidden absolute top-3 right-3 p-1.5 text-dracula-comment hover:text-dracula-fg transition-colors"
+            className="lg:hidden absolute top-3.5 right-3 p-1 text-dracula-comment hover:text-dracula-fg transition-colors"
             aria-label={lang === 'pt' ? 'Fechar barra lateral' : 'Close Sidebar'}
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         )}
-        <ProfileImage
-          src="/profile_photo.png"
-          alt="Gustavo Saturnino"
-          size={68}
-        />
-        <h2 className="mt-3 text-base font-sans font-semibold text-dracula-fg tracking-tight text-center">
-          Gustavo Saturnino
-        </h2>
-        <p className="text-xs font-mono text-dracula-comment text-center mt-0.5">
-          Curious Talker
-        </p>
       </div>
+
+      {onOpenPalette && (
+        <button
+          type="button"
+          onClick={() => {
+            onOpenPalette();
+            if (onClose) onClose();
+          }}
+          className="px-4 py-2 border-b border-dracula-selection/60 text-xs font-mono text-dracula-comment hover:text-dracula-fg hover:bg-dracula-selection/25 transition-colors flex items-center justify-between cursor-pointer"
+        >
+          <span>{lang === 'pt' ? 'buscar / ir para...' : 'search / jump...'}</span>
+          <span className="text-[10px] text-dracula-purple">Ctrl K</span>
+        </button>
+      )}
 
       <div className="flex-1 overflow-y-auto px-2 py-3">
         <SidebarItem
@@ -166,6 +199,62 @@ export default function SidebarTree({ data, onSelect, onClose, selectedItem, lan
           onClose={onClose}
           selectedItem={selectedItem}
         />
+
+        {(onLaunchDoom || onLaunchIncident) && (
+          <div className="mt-4 pt-3 border-t border-dracula-selection/50">
+            <div className="px-2.5 pb-1 text-[10px] uppercase tracking-widest text-dracula-comment">
+              ~/bin
+            </div>
+            {onLaunchDoom && (
+              <button
+                type="button"
+                onClick={() => {
+                  onLaunchDoom();
+                  if (onClose) onClose();
+                }}
+                className={`relative flex items-center gap-2 py-1.5 px-3 w-full text-left text-[13px] cursor-pointer transition-colors ${
+                  activeMode === 'doom'
+                    ? 'bg-dracula-selection/40 text-dracula-fg font-medium'
+                    : 'text-dracula-fg/75 hover:bg-dracula-selection/25 hover:text-dracula-fg'
+                }`}
+              >
+                {activeMode === 'doom' && (
+                  <motion.span
+                    layoutId="sidebarActiveIndicator"
+                    transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                    className="absolute left-0 inset-y-0.5 w-[2px] bg-dracula-green"
+                  />
+                )}
+                <span className="text-dracula-green text-xs">$</span>
+                <span>doom</span>
+              </button>
+            )}
+            {onLaunchIncident && (
+              <button
+                type="button"
+                onClick={() => {
+                  onLaunchIncident();
+                  if (onClose) onClose();
+                }}
+                className={`relative flex items-center gap-2 py-1.5 px-3 w-full text-left text-[13px] cursor-pointer transition-colors ${
+                  activeMode === 'incident'
+                    ? 'bg-dracula-selection/40 text-dracula-fg font-medium'
+                    : 'text-dracula-fg/75 hover:bg-dracula-selection/25 hover:text-dracula-fg'
+                }`}
+              >
+                {activeMode === 'incident' && (
+                  <motion.span
+                    layoutId="sidebarActiveIndicator"
+                    transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                    className="absolute left-0 inset-y-0.5 w-[2px] bg-dracula-orange"
+                  />
+                )}
+                <span className="text-dracula-orange text-xs">$</span>
+                <span>incident</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <footer className="px-4 py-2.5 border-t border-dracula-selection/60 flex items-center justify-end gap-3 text-xs font-mono text-dracula-comment shrink-0">

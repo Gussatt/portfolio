@@ -3,7 +3,8 @@
 @theme {
   --color-dracula-darker: #21222c;
   --color-dracula-bg: #282a36;
-  --color-dracula-surface: #2f3241;
+  --color-dracula-elevated: #2b2d3b;
+  --color-dracula-surface: #2e303e;
   --color-dracula-selection: #44475a;
   --color-dracula-comment: #6272a4;
   --color-dracula-fg: #f8f8f2;
@@ -17,6 +18,7 @@
 }
 
 @theme inline {
+  --font-display: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
@@ -40,12 +42,13 @@ body {
   .theme-light {
     --background: #f8f8f2;
     --foreground: #282a36;
-    --color-dracula-darker: #ecece4;
+    --color-dracula-darker: #efefe7;
     --color-dracula-bg: #f8f8f2;
-    --color-dracula-surface: #ffffff;
+    --color-dracula-elevated: #ffffff;
+    --color-dracula-surface: #e8e8df;
     --color-dracula-fg: #282a36;
-    --color-dracula-selection: #deded4;
-    --color-dracula-comment: #5c668a;
+    --color-dracula-selection: #d6d6cb;
+    --color-dracula-comment: #5b6485;
 
     /* High-contrast Alucard-inspired Dracula light accents */
     --color-dracula-purple: #644ac9;
@@ -55,6 +58,31 @@ body {
     --color-dracula-orange: #a84d10;
     --color-dracula-yellow: #856b00;
     --color-dracula-red: #c93326;
+  }
+}
+
+.dracula-spotlight {
+  --mx: 50%;
+  --my: 15%;
+  background-color: var(--color-dracula-bg);
+  background-image: radial-gradient(
+    650px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--color-dracula-purple) 8%, transparent),
+    transparent 65%
+  );
+}
+
+.theme-light .dracula-spotlight {
+  background-image: radial-gradient(
+    650px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--color-dracula-purple) 5%, transparent),
+    transparent 65%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dracula-spotlight {
+    background-image: none;
   }
 }
 

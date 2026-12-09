@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import PortfolioClient from '../app/PortfolioClient';
 
@@ -122,7 +122,7 @@ describe('PortfolioClient', () => {
 
     fireEvent.change(input, { target: { value: 'ls' } });
     fireEvent.submit(input.closest('form'));
-    expect(screen.getByText(/about\.md\s+projects\//)).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Command output history')).getByText('projects/')).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: 'cat second-brain.md' } });
     fireEvent.submit(input.closest('form'));
@@ -189,5 +189,30 @@ describe('PortfolioClient', () => {
     fireEvent.change(input, { target: { value: 'ping g' } });
     fireEvent.keyDown(input, { key: 'Tab' });
     expect(input).toHaveValue('ping gustavo');
+  });
+
+  it('supports multi-tab buffer open/close, Ctrl+K palette, and tech filtering', async () => {
+    render(<PortfolioClient portfolioData={mockPortfolioData} />);
+
+    // Open Ctrl+K palette and close with Escape
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Filter by Obsidian tech tag on Home
+    fireEvent.click(screen.getByRole('button', { name: 'Obsidian' }));
+    expect(screen.getByText(/clear filter ×/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /clear filter ×/i }));
+    expect(screen.queryByText(/clear filter ×/i)).not.toBeInTheDocument();
+
+    // Open second-brain.md tab and close it back to about.md
+    fireEvent.click(screen.getByRole('button', { name: /^second-brain$/i }));
+    expect(await screen.findByRole('tab', { name: 'second-brain.md' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Close tab second-brain.md' }));
+    expect(await screen.findByRole('heading', { name: "Hi, I'm Gustavo" })).toBeInTheDocument();
   });
 });

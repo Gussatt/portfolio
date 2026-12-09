@@ -10,6 +10,7 @@ const EXPERIENCE_ORDER = [
   'metro-sp'
 ];
 const EDUCATION_ORDER = ['univesp', 'fatec-sp', 'instituto-proa'];
+const PROJECTS_ORDER = ['prumo', 'second-brain', 'healthcheck'];
 
 function sortEntries(entries, orderList = []) {
   return [...entries].sort((a, b) => {
@@ -41,7 +42,9 @@ function buildNode(dirPath, isRoot = false, parentPath = '~', category = 'about'
       ? EXPERIENCE_ORDER
       : nodeName === 'education'
         ? EDUCATION_ORDER
-        : [];
+        : nodeName === 'projects'
+          ? PROJECTS_ORDER
+          : [];
   const items = sortEntries(rawItems, orderList);
 
   for (const item of items) {

@@ -1,6 +1,13 @@
-import { Inter, JetBrains_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google'
 import PostHogProvider from '@/components/PostHogProvider'
 import './globals.css'
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  variable: '--font-display',
+  weight: ['500', '600', '700', '800'],
+  display: 'swap',
+})
 
 const inter = Inter({
   subsets: ['latin'],
@@ -21,7 +28,7 @@ export const metadata = {
   openGraph: {
     title: "Hi, I'm Gustavo",
     description: 'Currently running multiple interests and working as a Support Engineer',
-    url: 'https://portfolio.gussatt.com', // Placeholder URL, update if needed
+    url: 'https://portfolio.gussatt.com',
     siteName: 'Gustavo Saturnino Portfolio',
     images: [
       {
@@ -44,7 +51,10 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      className={`${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="font-sans antialiased">
         <PostHogProvider>{children}</PostHogProvider>
       </body>
